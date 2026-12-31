@@ -115,5 +115,6 @@ fn render(text: Bytes) -> Bytes {
 pub fn run(seed: i64, blocks: i64) -> i64 {
     var d = Dice.new(seed)
     let doc = document(mut d, blocks)
-    fnv_bytes(render(doc))
+    let html = render(doc)
+    fnv_bytes(html)
 }
