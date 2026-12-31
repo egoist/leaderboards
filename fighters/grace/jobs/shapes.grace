@@ -7,58 +7,55 @@ enum Kind {
     Counter,
 }
 
-struct Shape {
-    kind: Kind,
-    state: i64,
-}
-
-impl Shape {
-    fn from_roll(x: i64) -> Shape {
-        let kind = match x >> 30 {
-            0 => Kind.Adder,
-            1 => Kind.Scaler,
-            2 => Kind.Turner,
-            _ => Kind.Counter,
+fn hit(kind: Kind, mut state: i64, x: i64) -> i64 {
+    match kind {
+        .Adder => {
+            state = (state + x) & MASK
+            state >> 3
         }
-        Shape { kind: kind, state: x }
-    }
-
-    fn hit(mut self, x: i64) -> i64 {
-        match self.kind {
-            .Adder => {
-                self.state = (self.state + x) & MASK
-                self.state >> 3
-            }
-            .Scaler => {
-                self.state = ((self.state ^ x) * 31) & MASK
-                self.state >> 5
-            }
-            .Turner => {
-                self.state = ((((self.state << 5) & MASK) | (self.state >> 27)) + x) & MASK
-                self.state
-            }
-            .Counter => {
-                self.state = (self.state + 1) & MASK
-                (self.state * x) & MASK
-            }
+        .Scaler => {
+            state = ((state ^ x) * 31) & MASK
+            state >> 5
+        }
+        .Turner => {
+            state = ((((state << 5) & MASK) | (state >> 27)) + x) & MASK
+            state
+        }
+        .Counter => {
+            state = (state + 1) & MASK
+            (state * x) & MASK
         }
     }
 }
 
 pub fn run(seed: i64, steps: i64) -> i64 {
     var dice = Dice.new(seed)
-    var shapes = Vec[Shape].with_capacity(1024)
+    var kinds = Vec[Kind].with_capacity(1024)
+    var states = Vec[i64].with_capacity(1024)
     for _ in 0..1024 {
-        shapes.push(Shape.from_roll(dice.roll()))
+        let r = dice.roll()
+        let k = match r >> 30 {
+            0 => Kind.Adder,
+            1 => Kind.Scaler,
+            2 => Kind.Turner,
+            _ => Kind.Counter,
+        }
+        kinds.push(k)
+        states.push(r)
     }
     var x = dice.x
     for _ in 0..steps {
         let idx = (x >> 12) & 1023
-        let h = shapes[idx].hit(x)
+        var st = states[idx]
+        let h = hit(kinds[idx], mut st, x)
+        states[idx] = st
         x = ((x * 1664525 + 1013904223) & MASK) ^ h
     }
     for i in 0..1024 {
-        x = (x * 33 + shapes[i].hit(1)) & MASK
+        var st = states[i]
+        let h = hit(kinds[i], mut st, 1)
+        states[i] = st
+        x = (x * 33 + h) & MASK
     }
     x
 }

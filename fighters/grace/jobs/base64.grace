@@ -9,9 +9,5 @@ pub fn run(seed: i64, n: i64) -> i64 {
     }
     let text = enc.base64_encode_bytes(data)
     let decoded = enc.base64_decode(text)
-    if decoded.len() != n { return 0 }
-    for i in 0..n {
-        if decoded[i] != data[i] { return 0 }
-    }
-    fnv_str(text)
+    if decoded.eq(data) { fnv_str(text) } else { 0 }
 }

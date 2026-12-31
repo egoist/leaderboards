@@ -16,29 +16,31 @@ impl Dice {
         self.x
     }
 
-    pub fn word(mut self) -> str {
+    pub fn push_word(mut self, mut out: Bytes) {
         let len = 3 + (self.roll() >> 30)
-        var sb = StringBuilder.with_capacity(len)
         for _ in 0..len {
-            sb.push_byte(97 + ((self.roll() >> 24) & 15))
+            out.push(97 + ((self.roll() >> 24) & 15))
         }
-        sb.finish()
+    }
+
+    pub fn word(mut self) -> str {
+        var b = Bytes.with_capacity(6)
+        self.push_word(mut b)
+        b.to_str()
     }
 }
 
 pub fn fnv_str(s: str) -> i64 {
     var h: i64 = 2166136261
-    let n = str.len(s)
-    for i in 0..n {
-        h = ((h ^ str.byte_at(s, i)) * 16777619) & MASK
+    for i in 0..str.len(s) {
+        h = ((h ^ s[i]) * 16777619) & MASK
     }
     h
 }
 
 pub fn fnv_bytes(b: Bytes) -> i64 {
     var h: i64 = 2166136261
-    let n = b.len()
-    for i in 0..n {
+    for i in 0..b.len() {
         h = ((h ^ b[i]) * 16777619) & MASK
     }
     h
@@ -46,10 +48,9 @@ pub fn fnv_bytes(b: Bytes) -> i64 {
 
 pub fn hex8(v: i64) -> str {
     let digits = "0123456789abcdef"
-    var sb = StringBuilder.with_capacity(8)
+    var b = Bytes.with_capacity(8)
     for i in 0..8 {
-        let shift = (7 - i) * 4
-        sb.push_byte(str.byte_at(digits, (v >> shift) & 15))
+        b.push(digits[(v >> ((7 - i) * 4)) & 15])
     }
-    sb.finish()
+    b.to_str()
 }

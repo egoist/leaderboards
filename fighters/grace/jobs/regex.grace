@@ -1,46 +1,47 @@
 use std.regex.{Regex}
-use std.str
 use jobs.kit.{Dice, MASK}
 
+fn push_u8_dec(mut out: Bytes, n: i64) {
+    if n >= 100 { out.push(48 + n / 100) }
+    if n >= 10 { out.push(48 + (n / 10) % 10) }
+    out.push(48 + n % 10)
+}
+
 fn letter(mut dice: Dice, n: i64) -> str {
-    var sb = StringBuilder.with_capacity(n * 20)
+    var out = Bytes.with_capacity(n * 20)
     for i in 0..n {
-        if i > 0 { sb.push_byte(32) }
+        if i > 0 { out.push(32) }
         let kind = dice.roll() >> 30
-        sb.push_str(dice.word())
+        dice.push_word(mut out)
         if kind == 0 || kind == 2 {
-            sb.push_str(str.from_i64((dice.roll() >> 20) & 255))
+            push_u8_dec(mut out, (dice.roll() >> 20) & 255)
         }
         if kind < 3 {
-            sb.push_byte(64)
-            sb.push_str(dice.word())
-            sb.push_byte(46)
+            out.push(64)
+            dice.push_word(mut out)
+            out.push(46)
             if kind == 2 {
-                sb.push_str("xyz")
+                out.push_str("xyz")
             } else {
-                let tld = match dice.roll() % 3 {
+                out.push_str(match dice.roll() % 3 {
                     0 => "com",
                     1 => "org",
                     _ => "net",
-                }
-                sb.push_str(tld)
+                })
             }
         }
     }
-    sb.finish()
+    out.to_str()
 }
 
 pub fn run(seed: i64, n: i64) -> i64 {
     var dice = Dice.new(seed)
     let text = letter(mut dice, n)
     let pat = Regex.compile(re"[a-z]+[0-9]+@[a-z]+\.(com|org|net)")
-    let parts = pat.split(text)
-    let matches = pat.find_all(text)
+    let ends = pat.find_all_ends(text)
     var total: i64 = 0
-    var pos: i64 = 0
-    for i in 0..matches.len() {
-        pos += str.len(parts.get(i)) + str.len(matches.get(i))
-        total = (total * 31 + pos) & MASK
+    for i in 0..ends.len() {
+        total = (total * 31 + ends[i]) & MASK
     }
     total
 }

@@ -5,10 +5,12 @@ use jobs.kit.{Dice, MASK, fnv_str}
 
 pub fn run(seed: i64, n: i64) -> i64 {
     var dice = Dice.new(seed)
-    var counts = Map[str, i64].new()
+    var counts = Map[str, i64].with_capacity(8192)
     for _ in 0..n {
         let w = dice.word()
-        counts.insert(w, counts.get_or(w, 0) + 1)
+        if !counts.with_get_mut(w, |mut c: i64| { c += 1 }) {
+            counts.insert(w, 1)
+        }
     }
     var ws = StrVec.new()
     var cs = Vec[i64].new()
